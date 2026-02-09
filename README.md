@@ -2,6 +2,8 @@
 
 A template for coordinating AI agent teams with [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Combines **Agent Teams** (parallel Claude instances with a shared task board) and the **Ralph Wiggum Loop** (autonomous iteration until tests pass) into a hybrid workflow for building features.
 
+> **Read the blog post:** [When Agent Teams Meet the Ralph Wiggum Loop](https://medium.com/@himeag/when-agent-teams-meet-the-ralph-wiggum-loop-4bbcc783db23) — the story behind this template, what broke, and the 13 lessons that shaped it.
+
 ## How It Works
 
 ```
