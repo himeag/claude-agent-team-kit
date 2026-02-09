@@ -1,0 +1,16 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*.swo
+*~
+
+# Node (if used in a Node project)
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.*.local
