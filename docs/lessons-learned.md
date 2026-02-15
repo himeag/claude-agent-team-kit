@@ -132,3 +132,76 @@ OUT OF SCOPE: [list — "Do NOT refactor unrelated code, rename files outside fe
 After each phase, the lead asks: "Did you modify files outside your ownership map?"
 
 **The lesson:** Agents will "helpfully" improve things outside their scope unless explicitly told not to. Be specific about boundaries.
+
+## 14. Ralph agents enter plan mode between turns
+
+**The problem:** Ralph teammates in autonomous loops kept pausing to ask for plan approval between turns, breaking the continuous execution flow.
+
+**The fix:** Add explicit "Continuous Execution Mode" instructions to all Ralph spawn prompts:
+
+```markdown
+**CRITICAL: Continuous Execution Mode**
+
+You are running in a Ralph loop. Your PLAN.md is the complete specification. Execute all tasks continuously across multiple turns without pausing for approvals. Only stop if blocked by errors or missing information. Do NOT enter plan mode between turns.
+```
+
+**The lesson:** Explicit is better than implicit. The default Claude behavior is to plan before acting — Ralph loops need to override that explicitly.
+
+## 15. Components cannot import from tests/
+
+**The problem:** Frontend code teammates tried to import test ID constants: `import { TEST_IDS } from '@/tests/fixtures/test-ids'`. This caused build failures because the `@/` alias only maps to `src/`, and `tests/` is outside src.
+
+**The fix:** Document the pattern in SKILL.md and team-planner:
+- ✅ Components: hardcoded strings (`data-testid="panel"`)
+- ✅ Tests: import constants (`import { TEST_IDS } from '@/tests/fixtures/test-ids'`)
+- ❌ Components: NEVER import from tests/
+
+**The lesson:** Path alias limitations aren't obvious to agents. Document patterns that seem "obvious" to humans but violate technical constraints.
+
+## 16. Array indices break React list reconciliation
+
+**The problem:** A streaming chat UI used array indices for list keys: `{messages.map((m, idx) => <div key={idx}>)}`. When new messages arrived via SSE, React couldn't reconcile properly — existing messages jumped around.
+
+**The fix:** Add React Implementation Checklist to frontend teammate spawn prompts:
+- List keys must use stable IDs (`item.id`), not array indices
+- SSE/streaming requires stable keys for partial updates
+- Optimistic updates should update local state immediately
+
+**The lesson:** Framework-specific patterns need to be documented. Agents don't automatically know React reconciliation rules.
+
+## 17. Test helpers prevent redundant debugging
+
+**The problem:** The test-writer teammate spent multiple iterations debugging Supabase patterns (upsert vs delete, null handling, seed timing). Same patterns, rediscovered every feature.
+
+**The fix:** Created `test-helper-templates.md` with ready-to-use patterns:
+- API key state management (`setApiKey()`, `clearApiKey()`)
+- Seed data patterns (upsert with null, seed at start not cleanup at end)
+- SSE/streaming response helpers
+- Optimistic update patterns
+
+**The lesson:** Template files > narrative documentation. Agents can copy-paste working code faster than inferring patterns from prose.
+
+## 18. Quality gates need explicit checks
+
+**The problem:** TypeScript errors and skipped tests weren't caught until late in validation, causing cascading failures across teammates.
+
+**The fix:** Added explicit quality checks to intermediate quality gates:
+1. Test IDs exist (grep for test IDs in tests, verify in components)
+2. No skipped tests (grep for `test.skip()` or `.only()`)
+3. Imports resolve (covered by `npm run build`)
+4. Coverage complete (scenarios map to test cases)
+
+**The lesson:** "Run tests" is too vague. Spell out the specific failure modes you're checking for.
+
+## 19. Team-planner briefs need structure
+
+**The problem:** Vague team briefs led to coordinator failures: test IDs mismatched, teammates modified files outside their scope, coverage was incomplete.
+
+**The fix:** Added Required Output Components to team-planner agent:
+1. Shared Contracts with exact values
+2. Scope Guard (IN/OUT lists) for each teammate
+3. Self-Validation Checklist in spawn prompts
+4. Blocking Conditions for test-writer (what makes tests skip)
+5. Coverage Matrix (scenario → test file → test cases)
+
+**The lesson:** Planning quality determines execution quality. A prescriptive brief prevents coordination failures that are expensive to fix during integration.
