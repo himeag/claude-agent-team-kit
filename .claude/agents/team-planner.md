@@ -53,7 +53,43 @@ When given a feature plan document:
 
 ## Output Format
 
-Structure the deliverable as a markdown document with these sections:
+Structure the deliverable as a markdown document with these sections.
+
+**CRITICAL: Required Output Components**
+
+Every team brief MUST include these components to prevent coordination failures:
+
+1. **Shared Contracts with Exact Values** — Test IDs, prop interfaces, API signatures. Both creator and consumer spawn prompts must include the identical values. No "coordinate later" — define upfront.
+
+2. **Scope Guard for Each Teammate** — Explicit IN-SCOPE and OUT-OF-SCOPE file lists in spawn prompts. Format:
+   ```
+   IN-SCOPE (you own these):
+   - src/components/feature/NewComponent.tsx (CREATE)
+   - src/components/feature/utils.ts (MODIFY lines 10-25)
+
+   OUT-OF-SCOPE (do not modify):
+   - Any file not listed above
+   - Existing components outside this feature
+   - Test files (owned by test-writer)
+   ```
+
+3. **Self-Validation Checklist for Each Teammate** — Include at the end of each spawn prompt:
+   ```
+   Before reporting completion, verify:
+   - [ ] All shared contracts match exactly (test IDs, prop types)
+   - [ ] No files modified outside IN-SCOPE list
+   - [ ] All acceptance criteria met
+   - [ ] [teammate-specific validation steps]
+   ```
+
+4. **Blocking Conditions for test-writer** — Explicitly state what makes a test skip (missing test ID, component not created). The test-writer should NOT create skipped tests — if an element doesn't exist, that's a bug blocking the test.
+
+5. **Coverage Matrix** — Map user-flow scenarios to test files and test cases:
+   ```
+   | Scenario | Test File | Test Cases |
+   |----------|-----------|------------|
+   | Scenario 1: Feature action | tests/e2e/feature/action.spec.ts | Action via button, Action via Enter |
+   ```
 
 ### Feature Overview
 2-3 sentence summary of what's being built and why, sourced from the plan.
@@ -103,7 +139,7 @@ For each teammate, write the **exact prompt** used to spawn them into the agent 
 - Patterns to follow (reference existing files by path)
 - Acceptance criteria for their work
 - Any shared contracts from the Shared Contracts section that apply to this teammate
-- For test-writer: which scenarios to cover, which views/contexts must have tests (enumerate all — don't let the test-writer decide coverage scope), and the exact test IDs from the Shared Contracts section
+- For test-writer: which scenarios to cover, which views/contexts must have tests (enumerate all — don't let the test-writer decide coverage scope), the exact test IDs from the Shared Contracts section, and a reference to `.claude/skills/build-feature/test-helper-templates.md` for ready-to-use patterns (API key management, seed data, SSE/streaming, optimistic updates)
 - For code teammates creating elements with test identifiers: the exact test IDs from the Shared Contracts section
 
 Format each prompt in a fenced code block labeled with the teammate name:

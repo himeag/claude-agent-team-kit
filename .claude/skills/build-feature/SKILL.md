@@ -79,11 +79,55 @@ After `flows-writer` completes and you approve their plan, spawn `test-writer` u
 - Must cover ALL views/contexts listed in the brief — verify the spawn prompt enumerates every one
 - Runs independently from code teammates
 
+**Component-Test ID Patterns**
+
+Test IDs must follow this pattern to avoid build failures:
+
+✅ **Components**: Hardcoded strings in JSX
+```tsx
+<div data-testid="feature-panel">
+```
+
+✅ **Tests**: Import constants from fixtures
+```typescript
+import { TEST_IDS } from '@/tests/fixtures/test-ids';
+await page.getByTestId(TEST_IDS.FEATURE_PANEL).click();
+```
+
+❌ **NEVER**: Components importing from tests/
+```tsx
+// FAIL - @/ only maps to src/, tests/ is outside
+import { TEST_IDS } from '@/tests/fixtures/test-ids';
+```
+
+**Why**: The `@/` alias typically only maps to `src/`, and `tests/` is outside the src directory. Components cannot import from tests/.
+
+Include this pattern in all spawn prompts that mention test IDs. The team-planner brief's Shared Contracts section should list exact testid strings (not import paths).
+
 ### 4c. Spawn code teammates (parallel with docs track)
 
 Spawn code teammates from the brief in dependency order:
 - Teammates with no dependencies can be spawned immediately (parallel with docs track)
 - Teammates with dependencies wait for their dependencies to complete
+
+**React Implementation Checklist (for frontend teammates)**
+
+Frontend teammates working with React must follow these patterns to avoid common bugs:
+
+1. **List keys must use stable IDs**, not array indices
+   ```tsx
+   // ✅ CORRECT
+   {items.map(item => <Card key={item.id} {...item} />)}
+
+   // ❌ WRONG - breaks on reorder/filter/streaming updates
+   {items.map((item, idx) => <Card key={idx} {...item} />)}
+   ```
+
+2. **SSE/streaming requires stable keys** — partial updates rely on React reconciling by ID
+3. **Optimistic updates** should update local state immediately (don't wait for full page refresh)
+4. **Reference existing patterns** before implementing new ones — check similar components in the codebase
+
+Include this checklist in all frontend code teammate spawn prompts.
 
 **For `single-shot` teammates** (default):
 1. Spawn with their prompt from the brief (includes scope guard + shared contracts checklist)
@@ -118,6 +162,22 @@ Ralph teammates run in git worktrees via the Ralph loop. The `.ralph/` scripts h
 
 Ralph teammates do NOT need plan approval — the PLAN.md from the team-planner IS their plan. They iterate autonomously until their exit condition is met.
 
+**Ralph Loop: Continuous Execution**
+
+When spawning Ralph teammates, it's critical they understand they run continuously without interruption:
+
+- **The spawn prompt IS the complete specification** — no planning phase between turns
+- **Execute all turns continuously** — Turn 1 → 2 → 3 → done
+- **No plan approvals** between iterations — the PLAN.MD contains the full plan upfront
+- **Only pause** if truly blocked (missing files, API errors, scope ambiguity) or scope changes
+- **Never ask** "should I proceed?" or "is my plan ready?" — execute immediately
+
+Add this to all Ralph spawn prompts:
+
+> **CRITICAL: Continuous Execution Mode**
+>
+> You are running in a Ralph loop. Your PLAN.md is the complete specification. Execute all tasks continuously across multiple turns without pausing for approvals. Only stop if blocked by errors or missing information. Do NOT enter plan mode between turns.
+
 **Tmux requirement:** Ralph teammates need a tmux session. If not in tmux, `launch.sh` will error with instructions. Start one with `tmux new -s ralph`.
 
 ### 4d. Coordinate dependencies and validate
@@ -136,7 +196,8 @@ Before approving a teammate's completion, ask them:
 
 **4d-2. Run Intermediate Quality Gates**
 
-After each phase completes, run targeted checks:
+After each phase completes, run targeted checks with explicit validation:
+
 ```bash
 # Build + unit tests (every phase):
 npm run build
@@ -144,10 +205,29 @@ npm test
 
 # E2E tests (later phases, when test files exist):
 npm run test:e2e
-
-# Check for skipped tests (FAIL if found):
-grep -r "test\.skip\|\.skip(" tests/ | grep -v node_modules
 ```
+
+**Explicit Quality Checks** (fail build if any are violated):
+
+1. **Test IDs exist**: Every test ID referenced in E2E tests has a matching component attribute
+   ```bash
+   # Extract testids from tests, verify in components
+   grep -r "getByTestId\|testId:" tests/e2e/{feature}/ | grep -oE '["'\''][^"'\'']+["'\'']' | sort -u
+   ```
+
+2. **No skipped tests**: No `test.skip()` or `.only()` in feature test files
+   ```bash
+   grep -r "test\.skip\|test\.only\|\.skip(" tests/e2e/{feature}/ | grep -v node_modules
+   # FAIL if output is non-empty
+   ```
+
+3. **Imports resolve**: No module-not-found errors (covered by `npm run build`)
+
+4. **Coverage complete**: All user-flow scenarios have corresponding test cases
+   - Cross-reference flows-writer's scenarios with test-writer's test files
+   - Each scenario should map to at least one `test()` block
+
+If any check fails → message the team with specific errors before proceeding to next phase. Don't accumulate failures — fix each phase before starting the next.
 
 If any check fails, message the team with specific errors before proceeding to next phase.
 
